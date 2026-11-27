@@ -2,7 +2,7 @@
 
 A local-first data loss prevention (DLP) system. It detects sensitive text and confidential files before they leave your machine, using deterministic detectors, a local LLM, and vector similarity search. Everything runs on localhost; nothing sensitive leaves the device.
 
-> **Status:** Phase 5 (Semantic Verification via Local LLM) complete. See `docs/` for the design, phases, architecture, and decision log.
+> **Status:** Phase 6 (Risk Fusion Engine) complete. See `docs/` for the design, phases, architecture, and decision log.
 
 ## Prerequisites
 
@@ -110,6 +110,7 @@ Phase 2 introduces the local Tier 2 text classifier via Ollama, and Phase 3 intr
    python scripts/demo_phase3.py   # Phase 3: Vault sync & indexing
    python scripts/demo_phase4.py   # Phase 4: Upload interception & similarity search
    python scripts/demo_phase5.py   # Phase 5: Semantic LLM verification & boilerplate rejection
+   python scripts/demo_phase6.py   # Phase 6: Deterministic Risk Fusion Engine
    ```
 
 ## Docs

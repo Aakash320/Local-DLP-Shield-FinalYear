@@ -31,3 +31,17 @@ detection:
   llm:
     timeout_seconds: 30.0
     max_chars: 2000
+
+fusion:
+  weights:
+    tier1_entropy: 0.70
+    tier1_keyword: 0.50
+    tier1_pii: 0.35
+    tier2_llm: 0.85
+  bands:
+    critical: 0.95
+    high: 0.70
+    medium: 0.40
+    low: 0.15
+  ambiguity:
+    tier1_min_score: 0.30

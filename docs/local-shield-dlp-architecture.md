@@ -20,7 +20,7 @@ This document is organized the way the project is built. Each stage describes **
 | 3 | Confidential file index | Folder stays synced into vector DB | Embedding model | ✅ |
 | 4 | Similarity search | `find_candidates(file)` → candidate list | Embedding model | ✅ |
 | 5 | Semantic verification | `VectorMatchResult` for an uploaded file | Both | ✅ |
-| 6 | Risk fusion | One `RiskResult` for text *or* file events | Both | ⬜ |
+| 6 | Risk fusion | One `RiskResult` for text *or* file events | Both | ✅ |
 | 7 | Policy + enforcement | `Decision` (allow / warn / block) | Both | ⬜ |
 | 8 | Backend API + audit log | `POST /events` runs the full pipeline | Both | ⬜ |
 | 9 | Clipboard + upload channel | Real input arrives automatically | Both | ⬜ |

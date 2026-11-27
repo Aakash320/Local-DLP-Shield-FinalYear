@@ -231,4 +231,44 @@ This document provides a detailed, comprehensive log of all architectural, algor
   - Shared legal boilerplate: similarity 0.685 rejected by LLM (`is_match=False`, ALLOWED).
   - Unrelated file: fast path bypasses LLM entirely in < 400ms (`is_match=None`, ALLOWED).
 
+---
+
+## Phase 6: Risk Fusion Engine
+
+### [ADR-016] Risk Fusion Engine Architecture & Critical Short-Circuit Invariant (`fusion.py`)
+* **Date:** 2026-11-27
+* **Status:** Implemented & Verified (Phase 6)
+* **Context:** The system receives signals from distinct channels: deterministic checks (Tier 0), heuristics (Tier 1), contextual text classification (Tier 2), and document vector matching (Phase 5). A unified decision engine must merge these signals into a single, explainable `RiskResult` without allowing subjective scores to dilute algorithmic certainty.
+* **Decision:**
+  1. **Strict Short-Circuit Invariant:**
+     - Any Tier 0 algorithmic hit (Luhn credit card, Verhoeff Aadhaar, PAN, AWS secret, DB URI credentials) short-circuits immediately to **CRITICAL** (`score = 1.0`).
+     - Any confirmed confidential vector match (`vector_match.matched is True`) short-circuits immediately to **CRITICAL** (`score = 1.0`), carrying the matched source file and explanation.
+  2. Under no circumstance can lower LLM confidence or heuristic weights override a Tier 0 or confirmed vector match.
+
+### [ADR-017] Deterministic Weighted Scoring & Ambiguity Escalation Policy
+* **Date:** 2026-11-27
+* **Status:** Implemented & Verified (Phase 6)
+* **Context:** When neither Tier 0 nor a confirmed file match is present, the engine must handle ambiguous heuristic combinations and evaluate whether to invoke the Tier 2 LLM.
+* **Decision:**
+  1. **Tier 2 Escalation Policy (`should_escalate_tier2`):**
+     - If Tier 0 fired: returns `False` (already Critical; saves CPU/latency).
+     - If Tier 1 is empty: returns `False` (clean; fast-path allow).
+     - If Tier 1 fired: returns `True` (warrants LLM contextual disambiguation).
+  2. **LLM Context Disambiguation:**
+     - If Tier 2 confirms sensitive: elevates risk score to `HIGH` / `CRITICAL`.
+     - If Tier 2 determines benign (e.g. public commit SHA triggering entropy): actively suppresses the heuristic score to `LOW` / `NONE`, eliminating false positives.
+     - If Tier 2 times out: degrades safely to `HIGH` with `needs_review=True`.
+  3. **Probabilistic Diminishing Returns for Heuristics:**
+     Multi-signal Tier 1 combinations are combined deterministically using independent probabilistic aggregation:
+     $$S = 1 - \prod_{i=1}^{n} (1 - w_i \cdot c_i)$$
+     mapped to configurable risk bands (`CRITICAL: 0.95`, `HIGH: 0.70`, `MEDIUM: 0.40`, `LOW: 0.15`).
+
+---
+
+## Phase 6 Verification & Test Matrix
+
+* **Unit Test Suite:** 73 tests passed (`pytest -v`), including 10 new tests in `tests/unit/test_fusion.py` validating Tier 0 short-circuit, vector match short-circuit, escalation gating, LLM elevation, LLM false-positive suppression, fail-safe degradation, and deterministic repeatability.
+* **Live Interactive Demonstration:** `python scripts/demo_phase6.py` verified end-to-end across 6 multi-signal scenarios.
+
+
 
