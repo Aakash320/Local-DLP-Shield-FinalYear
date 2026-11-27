@@ -168,3 +168,67 @@ This document provides a detailed, comprehensive log of all architectural, algor
   - Exact/near duplicate M&A leak: flagged with **0.890** similarity score.
   - Classified code leak: flagged with **0.850** similarity score.
   - Benign sorting algorithm & lunch chat: clean miss, fast path returns `[]` with **zero LLM calls**.
+
+---
+
+## Phase 5: Semantic Verification via Local LLM
+
+### [ADR-013] Semantic Verification Prompt & JSON Schema Contract (`llm_verifier.py`)
+* **Date:** 2026-11-27
+* **Status:** Implemented & Verified (Phase 5)
+* **Context:** Vector embeddings measure geometric proximity in latent space. Two documents sharing identical boilerplate (such as legal definitions, MIT license headers, or standard corporate email footers) may produce cosine similarity $> 0.70$ despite the uploaded document containing zero actual confidential substance.
+* **Decision:**
+  1. Build `backend/matching/llm_verifier.py` on top of Phase 2's prompt-agnostic `llm_client.py`.
+  2. Enforce strict JSON output schema at the model layer:
+     ```json
+     {
+       "type": "object",
+       "properties": {
+         "is_match": {"type": "boolean"},
+         "confidence": {"type": "number"},
+         "reason": {"type": "string"}
+       },
+       "required": ["is_match", "confidence", "reason"]
+     }
+     ```
+  3. The prompt explicitly instructs the LLM to separate substantive leaks (confidential pricing, code derivation, acquisition plans) from superficial shared boilerplate.
+  4. Follow "Fail Safe, Never Fail Open": on client timeout or communication failure, return `is_match=True` with `needs_review=True`.
+
+### [ADR-014] Verification Funneling & Negative Filter ("Similar but Not Confidential")
+* **Date:** 2026-11-27
+* **Status:** Implemented & Verified (Phase 5)
+* **Context:** Sending every file upload to the LLM destroys throughput and introduces multi-second latency.
+* **Decision:**
+  1. **Strict Funneling:** `verify_match()` is called **only** when Phase 4 produces non-empty candidate documents.
+  2. If Phase 4 returns empty candidates (`[]`), `scan_and_verify()` completes on the fast path ($< 20\text{ ms}$) with `matched=False` and zero LLM calls.
+  3. The LLM acts as a negative filter for template matches: it discounts matching boilerplate phrases and only confirms matches where intellectual property or proprietary facts are exposed.
+
+### [ADR-015] Unified VectorMatchResult Contract for Risk Fusion
+* **Date:** 2026-11-27
+* **Status:** Implemented & Verified (Phase 5)
+* **Context:** Phase 6 (Risk Fusion Engine) requires an immutable, standardized data contract representing the outcome of the file upload inspection pipeline.
+* **Decision:**
+  - Standardize on `VectorMatchResult`:
+    ```python
+    @dataclass(frozen=True)
+    class VectorMatchResult:
+        matched: bool                   # Final verified verdict
+        matched_source_path: str | None # File path in vault that matched
+        similarity_score: float         # Cosine similarity from vector retrieval
+        llm_verdict: bool | None        # LLM semantic confirmation (None if fast path)
+        llm_reason: str | None          # Explainable reason for audit log
+        needs_review: bool = False      # Flagged if verifier degraded safely
+    ```
+
+---
+
+## Phase 5 Verification & Test Matrix
+
+* **Unit Test Suite:** 63 tests passed (`pytest -v`), including 6 new tests in `tests/unit/test_llm_verifier.py` covering substantive leak verification, boilerplate rejection (crucial negative test), fail-safe timeout degradation, fast-path LLM bypass, and candidate escalation.
+* **Live Model Suite:** 4 tests passed (`pytest -m llm -v -s`), validating live Ollama chat verification (`llama3.2:3b`), live embedding retrieval (`nomic-embed-text`), and combined end-to-end matching.
+* **Live Interactive Demonstration:** `python scripts/demo_phase5.py` verified end-to-end:
+  - Substantive M&A leak: caught and confirmed (`is_match=True`, BLOCKED).
+  - Shared legal boilerplate: similarity 0.685 rejected by LLM (`is_match=False`, ALLOWED).
+  - Unrelated file: fast path bypasses LLM entirely in < 400ms (`is_match=None`, ALLOWED).
+
+
