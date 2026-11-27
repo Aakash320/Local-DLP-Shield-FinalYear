@@ -2,7 +2,7 @@
 
 A local-first data loss prevention (DLP) system. It detects sensitive text and confidential files before they leave your machine, using deterministic detectors, a local LLM, and vector similarity search. Everything runs on localhost; nothing sensitive leaves the device.
 
-> **Status:** Phase 3 (Confidential File Store & Vector Indexing) complete. See `docs/` for the design, phases, architecture, and decision log.
+> **Status:** Phase 4 (Upload Interception: Similarity Search) complete. See `docs/` for the design, phases, architecture, and decision log.
 
 ## Prerequisites
 
@@ -105,9 +105,10 @@ Phase 2 introduces the local Tier 2 text classifier via Ollama, and Phase 3 intr
    ```powershell
    pytest -m llm
    ```
-5. Run live Phase 3 vault sync and vector search demo:
+5. Run live demos:
    ```powershell
-   python scripts/demo_phase3.py
+   python scripts/demo_phase3.py   # Phase 3: Vault sync & indexing
+   python scripts/demo_phase4.py   # Phase 4: Upload interception & similarity search
    ```
 
 ## Docs
