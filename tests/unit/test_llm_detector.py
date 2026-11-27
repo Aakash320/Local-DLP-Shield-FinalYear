@@ -71,7 +71,8 @@ def test_classify_live_ollama():
     """Live test requiring Ollama running with chat model."""
     start = time.perf_counter()
     verdict = classify(
-        "Quarterly financial projections: Project Falcon will increase revenue by 40%. Strictly confidential."
+        "Quarterly financial projections: Project Falcon will increase revenue by 40%. Strictly confidential.",
+        timeout=60.0,
     )
     elapsed = time.perf_counter() - start
 

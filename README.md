@@ -2,7 +2,7 @@
 
 A local-first data loss prevention (DLP) system. It detects sensitive text and confidential files before they leave your machine, using deterministic detectors, a local LLM, and vector similarity search. Everything runs on localhost; nothing sensitive leaves the device.
 
-> **Status:** Phase 2 (Local LLM Text Classifier) complete. See `docs/` for the design, phases, and architecture.
+> **Status:** Phase 3 (Confidential File Store & Vector Indexing) complete. See `docs/` for the design, phases, architecture, and decision log.
 
 ## Prerequisites
 
@@ -84,9 +84,9 @@ config.yaml       Central configuration (model settings stay empty until Phases 
 
 All settings live in `config.yaml`. Model settings point to the local Ollama instance (`http://127.0.0.1:11434`) and chat model (`llama3.2:3b`).
 
-## LLM setup (Phase 2)
+## LLM & Embedding setup (Phases 2 & 3)
 
-Phase 2 introduces the local Tier 2 text classifier via Ollama:
+Phase 2 introduces the local Tier 2 text classifier via Ollama, and Phase 3 introduces the local embedding model:
 
 1. Install Ollama:
    ```powershell
@@ -96,13 +96,18 @@ Phase 2 introduces the local Tier 2 text classifier via Ollama:
    ```powershell
    ollama serve
    ```
-3. Pull the local chat model:
+3. Pull the local chat and embedding models:
    ```powershell
    ollama pull llama3.2:3b
+   ollama pull nomic-embed-text
    ```
 4. Run LLM integration tests:
    ```powershell
    pytest -m llm
+   ```
+5. Run live Phase 3 vault sync and vector search demo:
+   ```powershell
+   python scripts/demo_phase3.py
    ```
 
 ## Docs
