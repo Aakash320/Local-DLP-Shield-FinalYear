@@ -2,7 +2,14 @@
 __pycache__/
 .pytest_cache/
 .ruff_cache/
-data/
+data/*
+!data/demo_stream_phase6.txt
 *.db
 *.sqlite
 node_modules/
+
+# Local Phase 7 Drafts (retained locally, excluded from git until requested)
+backend/policy/
+policy/
+tests/unit/test_policy_engine.py
+scripts/demo_phase7.py
