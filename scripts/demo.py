@@ -196,7 +196,7 @@ def run_phase4_demo() -> None:
         candidates = scanner.find_candidates(content, "upload_sample.txt")
         lat = (time.perf_counter() - start) * 1000.0
         if candidates:
-            print(f"    {CLR_RED}--> Candidate Matched ({lat:.1f}ms):{CLR_RESET} score={candidates[0].similarity_score:.3f} source={candidates[0].source_path}")
+            print(f"    {CLR_RED}--> Candidate Matched ({lat:.1f}ms):{CLR_RESET} score={candidates[0].top_score:.3f} source={candidates[0].source_path}")
         else:
             print(f"    {CLR_GREEN}--> Fast Path Clean Miss ({lat:.1f}ms):{CLR_RESET} Zero candidates.")
         print()
